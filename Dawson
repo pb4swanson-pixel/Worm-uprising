@@ -1,0 +1,58 @@
+<!DOCTYPE html><html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Worm Uprising (MVP)</title>
+  <style>
+    html, body { margin:0; padding:0; background:#111; color:#fff; font-family:system-ui; }
+    canvas { display:block; margin:0 auto; background:#2b1d0e; touch-action:none; }
+    #ui {
+      position:fixed; bottom:0; left:0; right:0;
+      background:rgba(0,0,0,.7); padding:8px;
+      display:flex; justify-content:space-between; align-items:center;
+      font-size:14px;
+    }
+    button { background:#3fa34d; border:none; color:#fff; padding:6px 10px; border-radius:6px; }
+  </style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="ui">
+  <div id="stats">Size: 1 | Moisture: 100%</div>
+  <button id="upgrade">Upgrade</button>
+</div>
+<script>
+// ====== BASIC SETUP ======
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+function resize(){ canvas.width = innerWidth; canvas.height = innerHeight-60; }
+addEventListener('resize', resize); resize();// ====== GAME STATE ====== let worm = { x: canvas.width/2, y: canvas.height/2, size: 12, speed: 2, moisture: 100, stage: 0 };
+
+let foods = []; let moles = []; let surface = false;
+
+// ====== INPUT ====== let dir = {x:0,y:0}; addEventListener('keydown', e=>{ if(e.key==='ArrowUp') dir.y=-1; if(e.key==='ArrowDown') dir.y=1; if(e.key==='ArrowLeft') dir.x=-1; if(e.key==='ArrowRight') dir.x=1; }); addEventListener('keyup', ()=>dir={x:0,y:0}); canvas.addEventListener('touchmove', e=>{ const t=e.touches[0]; dir.x=(t.clientX-worm.x)/100; dir.y=(t.clientY-worm.y)/100; });
+
+// ====== SPAWN ====== function spawnFood(){ foods.push({x:Math.random()*canvas.width,y:Math.random()*canvas.height}); } function spawnMole(){ moles.push({x:Math.random()*canvas.width,y:Math.random()*canvas.height}); } setInterval(spawnFood,800); setInterval(spawnMole,5000);
+
+// ====== UPGRADE ====== document.getElementById('upgrade').onclick=()=>{ if(worm.size>40){ worm.stage++; worm.size=12; worm.speed+=0.5; alert('Evolved into stage '+worm.stage+'!'); } };
+
+// ====== LOOP ====== function loop(){ ctx.clearRect(0,0,canvas.width,canvas.height);
+
+// movement worm.x+=dir.xworm.speed; worm.y+=dir.yworm.speed;
+
+// moisture if(worm.y<50){ worm.moisture-=0.2; surface=true; } else { worm.moisture=Math.min(100,worm.moisture+0.05); surface=false; }
+
+// draw worm ctx.fillStyle='lime'; ctx.beginPath(); ctx.arc(worm.x,worm.y,worm.size,0,Math.PI*2); ctx.fill();
+
+// food foods.forEach((f,i)=>{ ctx.fillStyle='gold'; ctx.fillRect(f.x,f.y,6,6); if(Math.hypot(f.x-worm.x,f.y-worm.y)<worm.size){ foods.splice(i,1); worm.size+=1; } });
+
+// moles moles.forEach((m,i)=>{ ctx.fillStyle='brown'; ctx.fillRect(m.x,m.y,14,14); if(Math.hypot(m.x-worm.x,m.y-worm.y)<worm.size+8){ alert('Hit a mole! Game over'); location.reload(); } });
+
+// surface danger if(surface){ ctx.fillStyle='red'; ctx.fillText('SURFACE! DRYING OUT',10,20); } if(worm.moisture<=0){ alert('You dried out'); location.reload(); }
+
+document.getElementById('stats').innerText= Size: ${Math.floor(worm.size)} | Moisture: ${Math.floor(worm.moisture)}% | Stage: ${worm.stage};
+
+requestAnimationFrame(loop); } loop(); </script>
+
+</body>
+</html>
